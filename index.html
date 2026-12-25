@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Can You Dig a Hole Through the Earth? | 3D Gravity Tunnel Lab</title>
+  <style>
+    body {
+      font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+      background-color: #1e1b4b;
+      color: #f8fafc;
+      max-width: 780px;
+      margin: 40px auto;
+      padding: 20px;
+      line-height: 1.6;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2.4em;
+      color: #fde047;
+      margin-bottom: 10px;
+    }
+
+    .shovel-pic {
+      display: block;
+      margin: 0 auto 15px auto;
+      width: 150px;
+      border-radius: 10px;
+      background: white;
+      padding: 6px;
+    }
+
+    .card {
+      background: #ffffff;
+      color: #222;
+      border: 4px solid #000;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 30px;
+      box-shadow: 6px 6px 0px #fde047;
+    }
+
+    /* 3D EARTH VIEWPORT */
+    .canvas-wrap {
+      width: 100%;
+      height: 410px;
+      background: radial-gradient(circle, #0f172a 0%, #020617 100%);
+      border: 4px solid #222;
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      cursor: grab;
+    }
+
+    .canvas-wrap:active {
+      cursor: grabbing;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud-overlay {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      background: rgba(255, 255, 255, 0.94);
+      padding: 6px 12px;
+      border: 2px solid #222;
+      border-radius: 8px;
+      font-size: 0.9em;
+      font-weight: bold;
+      pointer-events: none;
+    }
+
+    .drag-hint {
+      position: absolute;
+      bottom: 8px;
+      right: 12px;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 4px 10px;
+      border: 2px solid #222;
+      border-radius: 6px;
+      font-size: 0.85em;
+      font-weight: bold;
+      pointer-events: none;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 1em;
+      font-weight: bold;
+      padding: 10px 14px;
+      margin: 5px;
+      border: 3px solid #222;
+      border-radius: 8px;
+      background-color: #fde047;
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) {
+      background-color: #facc15;
+      transform: scale(1.03);
+    }
+
+    button:disabled {
+      background-color: #e2e8f0;
+      color: #94a3b8;
+      border-color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .dig-btn {
+      background-color: #fb923c !important;
+    }
+
+    .dig-btn:hover {
+      background-color: #f97316 !important;
+    }
+
+    .reaction-box {
+      margin-top: 15px;
+      padding: 15px;
+      background-color: #f1f5f9;
+      border: 3px dashed #222;
+      border-radius: 8px;
+      font-weight: bold;
+      min-height: 42px;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      background: #f8fafc;
+      padding: 12px;
+      border: 3px solid #222;
+      border-radius: 10px;
+    }
+
+    .dig-bar-bg {
+      width: 100%;
+      height: 22px;
+      background: #e2e8f0;
+      border: 3px solid #222;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    #dig-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #16a34a, #ea580c, #fde047);
+      transition: width 0.15s;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🌍 CAN YOU DIG THROUGH THE EARTH? 🕳️</h1>
+
+  <!-- YOUR ORIGINAL DRAWING (Save as shovel.png in the same folder!) -->
+  <img src="shovel.png" alt="Cartoon Shovel" class="shovel-pic">
+
+  <p style="text-align:center;">
+    <strong>Mission Briefing:</strong> You grabbed a garden shovel and started digging straight down. 
+    Test where you pop out, carve a real 3D hole straight through the solid Earth, and jump in!
+  </p>
+
+  <!-- ACT 1: ANTIPODE FINDER -->
+  <div class="card">
+    <h2>Act 1: Where Do You Actually Pop Out? (Antipodes)</h2>
+    <p>Kids always say "digging to China"—pick a starting city to see where your tunnel <em>really</em> exits on the other side of the globe:</p>
+
+    <button onclick="checkAntipode('brisbane')">🇦🇺 Brisbane / QLD, Australia</button>
+    <button onclick="checkAntipode('usa')">🇺🇸 New York, USA</button>
+    <button onclick="checkAntipode('china')">🇨🇳 Beijing, China</button>
+    <button onclick="checkAntipode('northpole')">🎅 The North Pole</button>
+
+    <div id="antipode-verdict" class="reaction-box">
+      Pick a starting spot above to fire up the Earth-Laser!
+    </div>
+  </div>
+
+  <!-- ACT 2: DIG INTO THE SOLID 3D EARTH -->
+  <div class="card">
+    <h2>Act 2: Dig the 3D Hole & Jump In!</h2>
+    <p>
+      Tilt the 3D Earth with your mouse to peer inside the pit! Click <strong>⛏️ Dig Tunnel!</strong> 
+      (or click the Earth) to carve deeper through the Crust, Mantle, and Core until you break out the other side.
+    </p>
+
+    <div class="canvas-wrap" id="canvas-box">
+      <canvas id="earthCanvas"></canvas>
+      <div class="hud-overlay" id="gravity-hud">
+        Tunnel Dug: 0% | Depth: 0 / 12,742 km
+      </div>
+      <div class="drag-hint">🖱️ Drag to tilt & look inside • Click to dig</div>
+    </div>
+
+    <div class="dig-bar-bg">
+      <div id="dig-bar-fill"></div>
+    </div>
+
+    <div class="controls-row">
+      <div>
+        <button class="dig-btn" onclick="digMore()">⛏️ Dig Tunnel! (+15%)</button>
+        <button id="jump-btn" onclick="dropPerson()" disabled>🪂 Jump In! (Dig 100% First)</button>
+        <button onclick="toggleAirResistance()" id="air-btn">💨 Air Drag: OFF</button>
+        <button onclick="toggleSpin()" id="spin-btn">🌀 Earth Spin: OFF</button>
+      </div>
+    </div>
+
+    <div id="gravity-verdict" class="reaction-box">
+      Step 1: Click <strong>"⛏️ Dig Tunnel!"</strong> to break the surface and start boring down!
+    </div>
+  </div>
+
+  <!-- ACT 3: HEAT & PRESSURE DEPTH DRILL -->
+  <div class="card">
+    <h2>Act 3: How Deep Before Your Shovel Melts?</h2>
+    <p>Drag the drill depth slider down to the Earth's core (6,371 km) to test the temperature and pressure:</p>
+
+    <strong>Drill Depth: <span id="depth-label">0</span> km</strong>
+    <input type="range" id="depth-slider" min="0" max="6371" value="0" style="width:100%;" oninput="updateDrill()">
+
+    <div id="drill-verdict" class="reaction-box">
+      0 km (Surface): Normal dirt, a few earthworms, and a lost Lego brick.
+    </div>
+  </div>
+
+  <!-- ACT 4: FINAL ENGINEER QUIZ -->
+  <div class="card">
+    <h2>Act 4: Final Physics Check</h2>
+    <p>If there is NO air inside the tunnel and you jump in from Australia, what happens when you reach the exact center of the Earth?</p>
+
+    <button onclick="quizAnswer('float')">🎈 You instantly stop and float forever</button>
+    <button onclick="quizAnswer('zoom')">🚀 You zoom past at 28,400 km/h and pop out the other side!</button>
+    <button onclick="quizAnswer('side')">💥 You smack into the tunnel wall because Earth is spinning</button>
+
+    <div id="quiz-verdict" class="reaction-box">
+      Choose the right physics outcome above!
+    </div>
+  </div>
+
+  <script>
+    // ====================================================
+    // BUILT-IN WEB AUDIO SOUND EFFECTS
+    // ====================================================
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playSound(startFreq, endFreq, type = "sine", duration = 0.18) {
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(startFreq, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + duration);
+      gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    // ====================================================
+    // ACT 1: ANTIPODES
+    // ====================================================
+    function checkAntipode(city) {
+      playSound(380, 620);
+      const box = document.getElementById("antipode-verdict");
+      if (city === "brisbane") {
+        box.innerHTML = "🌊 SPLASH! Digging straight down from Queensland pops you out in the <strong>North Atlantic Ocean</strong> (near the Azores/Spain)! Bring a snorkel!";
+      } else if (city === "usa") {
+        box.innerHTML = "🦈 BLUB! From New York, you pop out in the middle of the <strong>Indian Ocean</strong> off Western Australia!";
+      } else if (city === "china") {
+        box.innerHTML = "🇦🇷 HOLA! From Beijing, you pop out in <strong>Argentina</strong> (South America) and immediately get handed an empanada!";
+      } else {
+        box.innerHTML = "🐧 BRRR! From the North Pole, you pop straight out at the <strong>South Pole</strong>. Still freezing, just with penguins instead of polar bears!";
+      }
+    }
+
+    // ====================================================
+    // ACT 2: FULL SOLID 3D EARTH WITH TOP-DOWN TUNNEL PIT
+    // ====================================================
+    const canvas = document.getElementById("earthCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function resizeCanvas() {
+      canvas.width = canvas.parentElement.clientWidth;
+      canvas.height = canvas.parentElement.clientHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    // Tilted slightly downward (viewRotX = 0.55) so you can peer directly inside the hole at the top!
+    let viewRotY = -0.35;
+    let viewRotX = 0.55;
+    let spinVisual = 0;
+
+    let digProgress = 0; // 0 to 100%
+    let digParticles = [];
+    let yPos = -1.12;
+    let yVel = 0;
+    let xOffset = 0;
+    let isFalling = false;
+    let airDragOn = false;
+    let earthSpinOn = false;
+
+    const stars = Array.from({ length: 50 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: Math.random() * 1.6 + 0.5
+    }));
+
+    function digMore() {
+      if (digProgress >= 100) return;
+
+      digProgress = Math.min(100, digProgress + 15);
+      document.getElementById("dig-bar-fill").style.width = digProgress + "%";
+
+      playSound(150, 85, "sawtooth", 0.14);
+
+      // Spawn dirt & magma erupting out of the hole mouth!
+      const R = 135;
+      const mouth2D = project3D(0, -R + 3, 0);
+
+      let sparkColor = "#78350f"; // Dirt at surface
+      if (digProgress > 75) sparkColor = "#38bdf8"; // Ocean spray when breaking through bottom
+      else if (digProgress > 35 && digProgress < 65) sparkColor = "#fef08a"; // Glowing core sparks
+      else if (digProgress >= 15) sparkColor = "#f97316"; // Lava sparks
+
+      for (let i = 0; i < 16; i++) {
+        digParticles.push({
+          x: mouth2D.x + (Math.random() - 0.5) * 18,
+          y: mouth2D.y,
+          vx: (Math.random() - 0.5) * 7,
+          vy: -(Math.random() * 7 + 3),
+          size: Math.random() * 4.5 + 2,
+          color: sparkColor,
+          life: 32
+        });
+      }
+
+      const kmDug = Math.round((digProgress / 100) * 12742);
+      document.getElementById("gravity-hud").innerText =
+        `Tunnel Dug: ${digProgress}% | Depth: ${kmDug.toLocaleString()} / 12,742 km`;
+
+      const box = document.getElementById("gravity-verdict");
+      if (digProgress < 35) {
+        box.innerHTML = `⛏️ Digging into the Crust & Mantle (${digProgress}%)... Look inside the pit—you can see the glowing orange rock!`;
+      } else if (digProgress < 65) {
+        box.innerHTML = `🔥 Reached the 5,200°C Glowing Core (${digProgress}%)! Keep drilling past the center!`;
+      } else if (digProgress < 100) {
+        box.innerHTML = `🚀 Drilling toward the far side of the Earth (${digProgress}%)! Almost broke through!`;
+      } else {
+        box.innerHTML = `🎉 BREAKTHROUGH (12,742 km)! You carved a complete tunnel right through the planet! Click <strong>"🪂 Jump In!"</strong>`;
+        const jumpBtn = document.getElementById("jump-btn");
+        jumpBtn.disabled = false;
+        jumpBtn.innerText = "🪂 Jump In!";
+        playSound(440, 880, "sine", 0.25);
+      }
+    }
+
+    function dropPerson() {
+      if (digProgress < 100) return;
+      playSound(520, 220, "sine", 0.3);
+      yPos = -1.12;
+      yVel = 0;
+      xOffset = 0;
+      isFalling = true;
+      document.getElementById("gravity-verdict").innerHTML =
+        "😱 GERONIMO! Watch yourself plunge straight into the tunnel and pop out the other side of the globe!";
+    }
+
+    function toggleAirResistance() {
+      airDragOn = !airDragOn;
+      document.getElementById("air-btn").innerText = airDragOn ? "💨 Air Drag: ON (Windy!)" : "💨 Air Drag: OFF";
+      playSound(300, 420);
+    }
+
+    function toggleSpin() {
+      earthSpinOn = !earthSpinOn;
+      document.getElementById("spin-btn").innerText = earthSpinOn ? "🌀 Earth Spin: ON (Coriolis!)" : "🌀 Earth Spin: OFF";
+      playSound(260, 380);
+    }
+
+    function project3D(x, y, z) {
+      const x1 = x * Math.cos(viewRotY) - z * Math.sin(viewRotY);
+      const z1 = x * Math.sin(viewRotY) + z * Math.cos(viewRotY);
+
+      const y2 = y * Math.cos(viewRotX) - z1 * Math.sin(viewRotX);
+      const z2 = y * Math.sin(viewRotX) + z1 * Math.cos(viewRotX);
+
+      const fov = 460;
+      const viewerDist = 380;
+      const scale = fov / (viewerDist + z2);
+
+      return {
+        x: canvas.width / 2 + x1 * scale,
+        y: canvas.height / 2 + y2 * scale,
+        z: z2,
+        scale: scale
+      };
+    }
+
+    function spherePoint(r, phi, theta) {
+      return {
+        x: r * Math.cos(phi) * Math.sin(theta),
+        y: r * Math.sin(phi),
+        z: r * Math.cos(phi) * Math.cos(theta)
+      };
+    }
+
+    function draw3DEarth() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Stars
+      ctx.fillStyle = "#ffffff";
+      stars.forEach((s) => {
+        ctx.beginPath();
+        ctx.arc(s.x * canvas.width, s.y * canvas.height, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      if (earthSpinOn) {
+        spinVisual += 0.015;
+      }
+
+      const R = 135;
+      const holeR = 22; // Wide enough to see deep inside the tunnel pit!
+      const holePolarAngle = Math.asin(holeR / R); // Latitude cap removed where the hole opens
+
+      let faces = [];
+      const latSteps = 20;
+      const lonSteps = 32;
+      const eps = 0.008;
+
+      // Start & end latitudes leave a real circular hole opening at the top (and bottom once 100% dug!)
+      const startPhi = digProgress > 0 ? -Math.PI / 2 + holePolarAngle : -Math.PI / 2;
+      const endPhi = digProgress >= 100 ? Math.PI / 2 - holePolarAngle : Math.PI / 2;
+
+      // 1. Complete Solid 3D Globe (Zero Cutaway Slice!)
+      for (let i = 0; i < latSteps; i++) {
+        const phi1 = startPhi + (i / latSteps) * (endPhi - startPhi) - eps;
+        const phi2 = startPhi + ((i + 1) / latSteps) * (endPhi - startPhi) + eps;
+
+        for (let j = 0; j < lonSteps; j++) {
+          const t1 = -Math.PI + (j / lonSteps) * Math.PI * 2 - eps;
+          const t2 = -Math.PI + ((j + 1) / lonSteps) * Math.PI * 2 + eps;
+          const tMid = (t1 + t2) / 2;
+
+          const p1 = project3D(...Object.values(spherePoint(R, phi1, t1)));
+          const p2 = project3D(...Object.values(spherePoint(R, phi1, t2)));
+          const p3 = project3D(...Object.values(spherePoint(R, phi2, t2)));
+          const p4 = project3D(...Object.values(spherePoint(R, phi2, t1)));
+
+          const landPattern =
+            Math.sin((tMid + spinVisual) * 2.3) * Math.cos(phi1 * 2.6) +
+            Math.sin((tMid + spinVisual) * 4.1 + phi1);
+          const isLand = landPattern > 0.25;
+
+          const shade = 0.85 + 0.15 * Math.cos(phi1);
+          const color = isLand
+            ? `rgb(${Math.round(22 * shade)}, ${Math.round(163 * shade)}, ${Math.round(74 * shade)})`
+            : `rgb(${Math.round(37 * shade)}, ${Math.round(99 * shade)}, ${Math.round(235 * shade)})`;
+
+          faces.push({
+            pts: [p1, p2, p3, p4],
+            z: (p1.z + p2.z + p3.z + p4.z) / 4,
+            color: color
+          });
+        }
+      }
+
+      // 2. Interior 3D Cylindrical Tunnel Walls (Shows Crust, Mantle & Core layers inside the hole!)
+      if (digProgress > 0) {
+        const topY = -Math.cos(holePolarAngle) * R;
+        const fullBotY = Math.cos(holePolarAngle) * R;
+        const currentBotY = topY + (digProgress / 100) * (fullBotY - topY);
+
+        const depthSlices = 14;
+        const ringSegs = 24;
+
+        for (let d = 0; d < depthSlices; d++) {
+          const y1 = topY + (d / depthSlices) * (currentBotY - topY);
+          const y2 = topY + ((d + 1) / depthSlices) * (currentBotY - topY);
+          const yMid = (y1 + y2) / 2;
+
+          // Color the inside of the tunnel based on Earth's geological depth!
+          const distFromCenter = Math.abs(yMid);
+          let wallColor = "#78350f"; // Brown dirt crust near surface
+          if (distFromCenter < 42) {
+            wallColor = "#fef08a"; // Bright yellow-white glowing Core!
+          } else if (distFromCenter < 118) {
+            wallColor = "#ea580c"; // Glowing orange Mantle!
+          }
+
+          for (let k = 0; k < ringSegs; k++) {
+            const a1 = (k / ringSegs) * Math.PI * 2 - eps;
+            const a2 = ((k + 1) / ringSegs) * Math.PI * 2 + eps;
+
+            const w1 = project3D(Math.sin(a1) * holeR, y1, Math.cos(a1) * holeR);
+            const w2 = project3D(Math.sin(a2) * holeR, y1, Math.cos(a2) * holeR);
+            const w3 = project3D(Math.sin(a2) * holeR, y2, Math.cos(a2) * holeR);
+            const w4 = project3D(Math.sin(a1) * holeR, y2, Math.cos(a1) * holeR);
+
+            faces.push({
+              pts: [w1, w2, w3, w4],
+              z: (w1.z + w2.z + w3.z + w4.z) / 4,
+              color: wallColor
+            });
+          }
+        }
+
+        // Solid bottom floor of the pit while still digging (< 100%)
+        if (digProgress < 100) {
+          const floorPts = [];
+          for (let k = 0; k < ringSegs; k++) {
+            const a = (k / ringSegs) * Math.PI * 2;
+            floorPts.push(project3D(Math.sin(a) * holeR, currentBotY, Math.cos(a) * holeR));
+          }
+          const avgZ = floorPts.reduce((s, p) => s + p.z, 0) / floorPts.length;
+          faces.push({
+            pts: floorPts,
+            z: avgZ,
+            color: "#1e293b"
+          });
+        }
+      }
+
+      // Sort all 3D faces back-to-front
+      faces.sort((a, b) => b.z - a.z);
+
+      faces.forEach((f) => {
+        ctx.beginPath();
+        ctx.moveTo(f.pts[0].x, f.pts[0].y);
+        for (let i = 1; i < f.pts.length; i++) {
+          ctx.lineTo(f.pts[i].x, f.pts[i].y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = f.color;
+        ctx.fill();
+      });
+
+      // Dirt mound rim around the hole mouth once digging starts!
+      if (digProgress > 0) {
+        const rimSegments = 24;
+        const topY = -Math.cos(holePolarAngle) * R;
+        ctx.beginPath();
+        for (let k = 0; k <= rimSegments; k++) {
+          const a = (k / rimSegments) * Math.PI * 2;
+          const pt = project3D(Math.sin(a) * (holeR + 2), topY - 1, Math.cos(a) * (holeR + 2));
+          if (k === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.strokeStyle = "#78350f";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+
+      // Flying dirt & magma particles
+      for (let i = digParticles.length - 1; i >= 0; i--) {
+        const p = digParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.35;
+        p.life--;
+
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+
+        if (p.life <= 0) digParticles.splice(i, 1);
+      }
+
+      // 3. Physics Step when jumping into the tunnel
+      if (isFalling) {
+        const gravityStrength = 0.0018;
+        const accel = -gravityStrength * yPos;
+        yVel += accel;
+
+        if (airDragOn) {
+          yVel *= 0.992;
+        }
+
+        if (earthSpinOn && Math.abs(yVel) > 0.003) {
+          xOffset += yVel * 18;
+          if (Math.abs(xOffset) > holeR - 6) {
+            xOffset = Math.sign(xOffset) * (holeR - 6);
+          }
+        } else {
+          xOffset *= 0.9;
+        }
+
+        yPos += yVel;
+
+        const currentDepthKm = Math.max(0, Math.round((1 - Math.abs(yPos)) * 6371));
+        const speedKmh = Math.round(Math.abs(yVel) * 670000);
+        document.getElementById("gravity-hud").innerText =
+          `Speed: ${speedKmh.toLocaleString()} km/h | Depth: ${currentDepthKm.toLocaleString()} km`;
+
+        if (airDragOn && Math.abs(yPos) < 0.02 && Math.abs(yVel) < 0.002) {
+          document.getElementById("gravity-verdict").innerHTML =
+            "🎈 STUCK AT THE CORE! Air drag stole your momentum, so now you're floating weightlessly deep inside the Earth!";
+        } else if (earthSpinOn && Math.abs(xOffset) >= holeR - 6.5) {
+          document.getElementById("gravity-verdict").innerHTML =
+            "💥 BONK! Because the 3D Earth is spinning at 1,600 km/h, the Coriolis Effect slams you sideways into the tunnel wall!";
+        }
+
+        // Draw explorer (visible when above top hole, inside pit mouth, or popping out the bottom!)
+        const exp3D = project3D(xOffset, yPos * R, 0);
+        const isOutsideGlobe = Math.abs(yPos * R) > Math.cos(holePolarAngle) * R - 18;
+        const isLookingIntoMouth = viewRotX > 0.25 && yPos < 0;
+
+        if (isOutsideGlobe || isLookingIntoMouth) {
+          const radius2D = 9.5 * exp3D.scale;
+          ctx.beginPath();
+          ctx.arc(exp3D.x, exp3D.y, radius2D, 0, Math.PI * 2);
+          ctx.fillStyle = "#38bdf8";
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = "#ffffff";
+          ctx.stroke();
+        }
+      }
+
+      requestAnimationFrame(draw3DEarth);
+    }
+
+    // Mouse drag to tilt/rotate + quick click to dig!
+    let dragging = false;
+    let dragDistance = 0;
+    let lastMouse = { x: 0, y: 0 };
+
+    canvas.addEventListener("mousedown", (e) => {
+      dragging = true;
+      dragDistance = 0;
+      lastMouse = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (dragging && dragDistance < 5) {
+        digMore();
+      }
+      dragging = false;
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastMouse.x;
+      const dy = e.clientY - lastMouse.y;
+      dragDistance += Math.abs(dx) + Math.abs(dy);
+      viewRotY += dx * 0.01;
+      viewRotX += dy * 0.01;
+      lastMouse = { x: e.clientX, y: e.clientY };
+    });
+
+    draw3DEarth();
+
+    // ====================================================
+    // ACT 3: DRILL DEPTH SLIDER
+    // ====================================================
+    function updateDrill() {
+      const depth = Number(document.getElementById("depth-slider").value);
+      document.getElementById("depth-label").innerText = depth.toLocaleString();
+      const box = document.getElementById("drill-verdict");
+
+      if (depth === 0) {
+        box.innerHTML = "0 km (Surface): Normal dirt, a few earthworms, and a lost Lego brick.";
+      } else if (depth < 12) {
+        box.innerHTML = `⛏️ ${depth} km (The Crust): You just beat the Kola Superdeep Borehole (12.2 km), the deepest hole humans ever dug!`;
+      } else if (depth < 2900) {
+        box.innerHTML = `🌋 ${depth.toLocaleString()} km (The Mantle): Temp is ~2,000°C! Your steel shovel just melted into glowing soup.`;
+      } else if (depth < 5150) {
+        box.innerHTML = `🔥 ${depth.toLocaleString()} km (Liquid Outer Core): Swirling liquid iron & nickel at 4,500°C! This is what creates Earth's magnetic field.`;
+      } else {
+        box.innerHTML = `☀️ ${depth.toLocaleString()} km (Solid Inner Core): 5,200°C—as hot as the surface of the Sun, crushed solid by 3.6 million atmospheres of pressure!`;
+      }
+    }
+
+    // ====================================================
+    // ACT 4: FINAL QUIZ
+    // ====================================================
+    function quizAnswer(ans) {
+      playSound(480, 720);
+      const box = document.getElementById("quiz-verdict");
+      if (ans === "float") {
+        box.innerHTML = "❌ Not in a vacuum! Even though gravity is zero at the exact center, you're moving at 28,400 km/h—so your momentum shoots you right past!";
+      } else if (ans === "zoom") {
+        box.innerHTML = "✅ NAILED IT! In a vacuum, it takes 42 minutes to fall all the way through—you zoom past the core at 28,400 km/h and pop out the other side!";
+      } else {
+        box.innerHTML = "🌀 TRUE IN REAL LIFE! Unless you dig from North Pole to South Pole, Earth's rotation pushes you sideways into the wall!";
+      }
+    }
+  </script>
+
+</body>
+</html>
